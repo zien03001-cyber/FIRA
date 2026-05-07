@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIRA — Fasilitas Informasi Rumah sakit Aplikasi</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #0D47A1;
+    --primary-light: #1565C0;
+    --primary-pale: #E3F2FD;
+    --accent: #00BCD4;
+    --bg: #F0F4F8;
+    --surface: #FFFFFF;
+    --border: #E0E7F0;
+    --text: #0D1B2A;
+    --text3: #90A4B8;
+    --radius: 24px;
+    --shadow-phone: 0 40px 100px rgba(13,71,161,0.2);
+  }
+
+  /* Reset & Base */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--text);
+    /* Menampilkan Mockup HP di Tengah Layar Laptop */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* KONTENER HP (Agar ukuran konsisten di Desktop) */
+  .phone-wrapper {
+    width: 375px; /* Standar ukuran iPhone/Android modern */
+    height: 750px;
+    background: var(--surface);
+    border-radius: 40px;
+    border: 8px solid #1a1a1a; /* Frame fisik HP */
+    box-shadow: var(--shadow-phone);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Notch Atas */
+  .notch {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 150px; height: 25px;
+    background: #1a1a1a;
+    border-bottom-left-radius: 15px;
+    border-bottom-right-radius: 15px;
+    z-index: 100;
+  }
+
+  /* Status Bar */
+  .status-bar {
+    background: var(--primary);
+    height: 40px;
+    padding: 10px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: white;
+    z-index: 90;
+  }
+
+  /* Screen Logic */
+  .screen { display: none; flex: 1; flex-direction: column; overflow-y: auto; background: #fff; }
+  .screen.active { display: flex; }
+  .screen::-webkit-scrollbar { width: 0; }
+
+  /* UI Components (Tombol & Input) */
+  .content { padding: 20px; flex: 1; }
+  .form-group { margin-bottom: 15px; }
+  .form-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; margin-bottom: 5px; display: block; }
+  .form-input {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--border);
+    font-family: inherit; font-size: 14px; outline: none;
+  }
+  .form-input:focus { border-color: var(--primary); }
+
+  .btn-primary {
+    background: var(--primary); color: white; border: none; width: 100%;
+    padding: 14px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.3s;
+  }
+  .btn-primary:hover { background: var(--primary-light); }
+
+  /* Login & Register Style */
+  .auth-screen {
+    background: linear-gradient(160deg, var(--primary) 0%, #1565C0 100%);
+    color: white; padding: 40px 25px; height: 100%;
+  }
+  .logo-area { font-family: 'Syne', sans-serif; font-size: 40px; font-weight: 800; margin-bottom: 10px; }
+  .logo-area span { color: var(--accent); }
+  .auth-card {
+    background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+    border-radius: 20px; padding: 20px; border: 1px solid rgba(255,255,255,0.2);
+  }
+  .auth-input {
+    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3);
+    color: white; margin-bottom: 15px; width: 100%; padding: 12px; border-radius: 10px; outline: none;
+  }
+  .auth-input::placeholder { color: rgba(255,255,255,0.6); }
+
+  /* Navigasi */
+  .bottom-nav {
+    height: 70px; background: white; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center;
+  }
+  .nav-item { border: none; background: none; font-size: 10px; color: var(--text3); cursor: pointer; }
+  .nav-item.active { color: var(--primary); font-weight: 700; }
+  .nav-item span { display: block; font-size: 20px; }
+
+  /* Toast Notif */
+  #toast {
+    position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: #333; color: white; padding: 10px 20px; border-radius: 20px;
+    font-size: 12px; opacity: 0; transition: 0.3s; pointer-events: none; z-index: 1000;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="phone-wrapper">
+  <div class="notch"></div>
+  <div class="status-bar">
+    <span id="time">09:00</span>
+    <span>FIRA App</span>
+  </div>
+
+  <div class="screen active" id="screen-login">
+    <div class="auth-screen">
+      <div class="logo-area">FI<span>RA</span></div>
+      <p style="opacity: 0.8; margin-bottom: 30px; font-size: 14px;">Selamat datang kembali!</p>
+      <div class="auth-card">
+        <input type="text" class="auth-input" placeholder="Username / Email" id="login-id">
+        <input type="password" class="auth-input" placeholder="Kata Sandi">
+        <button class="btn-primary" style="background: white; color: var(--primary);" onclick="showHome()">MASUK</button>
+      </div>
+      <p style="text-align: center; margin-top: 20px; font-size: 12px;">
+        Belum punya akun? <a href="#" style="color: var(--accent); font-weight: 700;" onclick="showRegister()">Daftar di sini</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-register">
+    <div class="auth-screen" style="background: #0D1B2A;">
+      <div class="logo-area">Daftar <span>Akun</span></div>
+      <p style="opacity: 0.8; margin-bottom: 20px; font-size: 13px;">Lengkapi data diri untuk akses FIRA.</p>
+      <div class="auth-card">
+        <input type="text" class="auth-input" placeholder="Nama Lengkap">
+        <input type="text" class="auth-input" placeholder="NIK (KTP)">
+        <input type="email" class="auth-input" placeholder="Email Aktif">
+        <input type="password" class="auth-input" placeholder="Buat Kata Sandi">
+        <button class="btn-primary" onclick="handleRegister()">BUAT AKUN SEKARANG</button>
+      </div>
+      <p style="text-align: center; margin-top: 20px; font-size: 12px;">
+        Sudah punya akun? <a href="#" style="color: var(--accent); font-weight: 700;" onclick="showLogin()">Masuk Kembali</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-home">
+    <div class="content">
+      <h2 style="font-family: 'Syne'; margin-bottom: 10px;">Halo, Pasien!</h2>
+      <div style="background: var(--primary-pale); padding: 20px; border-radius: 15px; border-left: 5px solid var(--primary);">
+        <p style="font-size: 12px; color: var(--primary); font-weight: 700;">Antrean Anda</p>
+        <h1 style="font-family: 'Syne'; color: var(--primary);">A-024</h1>
+        <p style="font-size: 11px; opacity: 0.6;">Poli Umum - dr. Sari Dewi</p>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item active"><span>🏠</span>Home</button>
+      <button class="nav-item"><span>📋</span>Daftar</button>
+      <button class="nav-item"><span>📁</span>Rekam</button>
+      <button class="nav-item" onclick="showLogin()"><span>👤</span>Profil</button>
+    </div>
+  </div>
+
+  <div id="toast">Notifikasi muncul di sini</div>
+</div>
+
+<script>
+  // Fungsi Jam Realtime
+  setInterval(() => {
+    const d = new Date();
+    document.getElementById('time').innerText = d.getHours().toString().padStart(2, '0') + ":" + d.getMinutes().toString().padStart(2, '0');
+  }, 1000);
+
+  // Navigasi Screen
+  function switchScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function showRegister() { switchScreen('screen-register'); }
+  function showLogin() { switchScreen('screen-login'); }
+  function showHome() { 
+    showToast("Login Berhasil!");
+    switchScreen('screen-home'); 
+  }
+
+  function handleRegister() {
+    showToast("Akun Berhasil Dibuat!");
+    setTimeout(() => showLogin(), 1500);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
